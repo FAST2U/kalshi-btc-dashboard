@@ -1,0 +1,332 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Kalshi BTC Assistant</title>
+
+<style>
+
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:18px}
+
+h1{color:#f5a623;font-size:25px}
+
+.card{background:#1d293b;padding:18px;border-radius:14px;margin:14px 0}
+
+.label{color:#aab7ca;font-size:13px}
+
+.value{font-size:27px;font-weight:bold;margin-top:8px}
+
+.small{font-size:13px;color:#aab7ca}
+
+.signal{font-size:22px;font-weight:bold;color:#f5a623}
+
+button{background:#f5a623;border:0;padding:12px 18px;border-radius:9px;font-weight:bold}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>₿ Kalshi BTC Assistant</h1>
+
+<p class="small">15-minute market monitor · Read-only · $5 test size</p>
+
+<div class="card">
+
+<div class="label">BITCOIN SPOT PRICE (USD)</div>
+
+<div class="value" id="btc">Loading...</div>
+
+<div class="small" id="change">Waiting for price history...</div>
+
+</div>
+
+<div class="card">
+
+<div class="label">KALSHI BTC MARKET</div>
+
+<div class="value" id="market">Searching...</div>
+
+<div class="small" id="ticker">Finding open contract...</div>
+
+</div>
+
+<div class="card">
+
+<div class="label">TIME UNTIL MARKET CLOSE</div>
+
+<div class="value" id="countdown">--:--</div>
+
+</div>
+
+<div class="card">
+
+<div class="label">YES CONTRACT</div>
+
+<div class="value" id="yes">--</div>
+
+<div class="label">NO CONTRACT</div>
+
+<div class="value" id="no">--</div>
+
+</div>
+
+<div class="card">
+
+<div class="label">BTC MOMENTUM</div>
+
+<div class="signal" id="signal">WAITING</div>
+
+<p class="small" id="reason">Collecting price data.</p>
+
+</div>
+
+<div class="card">
+
+<div class="label">TRADE PLAN</div>
+
+<div class="value">$5</div>
+
+<p class="small">Suggested test size only. No orders are placed.</p>
+
+</div>
+
+<p class="small" id="updated">Not yet updated.</p>
+
+<button onclick="refresh()">Refresh now</button>
+
+<p class="small">Educational monitoring tool. Momentum is not a prediction or a guarantee. Verify all prices in Kalshi before trading.</p>
+
+<script>
+
+const KALSHI =
+
+"https://external-api.kalshi.com/trade-api/v2";
+
+const COINBASE =
+
+"https://api.coinbase.com/v2/prices/BTC-USD/spot";
+
+let history = [];
+
+let closeTime = null;
+
+function dollars(value) {
+
+  if (value === null || value === undefined || value === "") return "--";
+
+  return "$" + Number(value).toFixed(2);
+
+}
+
+function contractPrice(m, side) {
+
+  let ask = m[side + "_ask_dollars"];
+
+  let bid = m[side + "_bid_dollars"];
+
+  if (ask !== null && ask !== undefined) return ask;
+
+  if (bid !== null && bid !== undefined) return bid;
+
+  return null;
+
+}
+
+async function getBTC() {
+
+  const r = await fetch(COINBASE, {cache:"no-store"});
+
+  if (!r.ok) throw new Error("BTC price unavailable");
+
+  const j = await r.json();
+
+  return Number(j.data.amount);
+
+}
+
+async function getMarket() {
+
+  const url = KALSHI +
+
+    "/markets?series_ticker=KXBTC15M&status=open&limit=20";
+
+  const r = await fetch(url, {cache:"no-store"});
+
+  if (!r.ok) throw new Error("Kalshi market unavailable");
+
+  const j = await r.json();
+
+  const now = Date.now();
+
+  const markets = (j.markets || [])
+
+    .filter(m => m.close_time && Date.parse(m.close_time) > now)
+
+    .sort((a,b) => Date.parse(a.close_time)-Date.parse(b.close_time));
+
+  return markets[0] || null;
+
+}
+
+function updateMomentum(price) {
+
+  const now = Date.now();
+
+  history.push({time:now,price});
+
+  history = history.filter(x => now-x.time <= 120000);
+
+  const old = history.find(x => now-x.time >= 55000);
+
+  if (!old) {
+
+    document.getElementById("signal").textContent = "WAIT";
+
+    document.getElementById("reason").textContent =
+
+      "Collecting at least 60 seconds of BTC prices.";
+
+    document.getElementById("change").textContent =
+
+      "Building baseline...";
+
+    return;
+
+  }
+
+  const pct = ((price-old.price)/old.price)*100;
+
+  document.getElementById("change").textContent =
+
+    "Approx. 60-second change: " + pct.toFixed(3) + "%";
+
+  let signal = "WAIT";
+
+  let reason = "No strong short-term momentum detected.";
+
+  if (pct >= 0.05) {
+
+    signal = "UP MOMENTUM";
+
+    reason = "BTC has moved higher over the recent sample.";
+
+  } else if (pct <= -0.05) {
+
+    signal = "DOWN MOMENTUM";
+
+    reason = "BTC has moved lower over the recent sample.";
+
+  }
+
+  document.getElementById("signal").textContent = signal;
+
+  document.getElementById("reason").textContent = reason;
+
+}
+
+async function refresh() {
+
+  document.getElementById("updated").textContent = "Updating...";
+
+  try {
+
+    const price = await getBTC();
+
+    document.getElementById("btc").textContent = dollars(price);
+
+    updateMomentum(price);
+
+  } catch(e) {
+
+    document.getElementById("btc").textContent = "Unavailable";
+
+    document.getElementById("change").textContent = e.message;
+
+  }
+
+  try {
+
+    const m = await getMarket();
+
+    if (!m) throw new Error("No open BTC 15-minute market found.");
+
+    document.getElementById("market").textContent =
+
+      m.title || "BTC 15-minute contract";
+
+    document.getElementById("ticker").textContent = m.ticker || "";
+
+    const yes = contractPrice(m,"yes");
+
+    const no = contractPrice(m,"no");
+
+    document.getElementById("yes").textContent =
+
+      yes === null ? "--" : dollars(yes);
+
+    document.getElementById("no").textContent =
+
+      no === null ? "--" : dollars(no);
+
+    closeTime = Date.parse(m.close_time);
+
+    updateCountdown();
+
+  } catch(e) {
+
+    document.getElementById("market").textContent =
+
+      "Market unavailable";
+
+    document.getElementById("ticker").textContent = e.message;
+
+    document.getElementById("yes").textContent = "--";
+
+    document.getElementById("no").textContent = "--";
+
+  }
+
+  document.getElementById("updated").textContent =
+
+    "Last checked: " + new Date().toLocaleTimeString();
+
+}
+
+function updateCountdown() {
+
+  if (!closeTime) return;
+
+  let seconds = Math.max(0,Math.floor((closeTime-Date.now())/1000));
+
+  let mins = Math.floor(seconds/60);
+
+  let secs = seconds%60;
+
+  document.getElementById("countdown").textContent =
+
+    String(mins).padStart(2,"0") + ":" +
+
+    String(secs).padStart(2,"0");
+
+}
+
+refresh();
+
+setInterval(refresh,15000);
+
+setInterval(updateCountdown,1000);
+
+</script>
+
+</body>
+
+</html>
