@@ -1,331 +1,135 @@
-DOCTYPE html>
-
+<!DOCTYPE html>
 <html lang="en">
-
 <head>
-
-<meta charset="UTF-8">
-
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>Kalshi BTC Assistant</title>
-
+<title>Kalshi BTC Assistant V2</title>
 <style>
-
-body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:18px}
-
-h1{color:#f5a623;font-size:25px}
-
-.card{background:#1d293b;padding:18px;border-radius:14px;margin:14px 0}
-
-.label{color:#aab7ca;font-size:13px}
-
-.value{font-size:27px;font-weight:bold;margin-top:8px}
-
-.small{font-size:13px;color:#aab7ca}
-
-.signal{font-size:22px;font-weight:bold;color:#f5a623}
-
-button{background:#f5a623;border:0;padding:12px 18px;border-radius:9px;font-weight:bold}
-
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#f3f6ff;font:16px system-ui,Arial,sans-serif}main{padding:18px;max-width:600px;margin:auto}h1{font-size:25px;color:#f5a623;margin:8px 0}p{margin:8px 0;line-height:1.45}section{background:#1d293b;padding:18px;border-radius:14px;margin:14px 0}h2{font-size:13px;letter-spacing:.04em;color:#b9c6d8;margin:0 0 8px;font-weight:600}.value{font-size:29px;font-weight:700;overflow-wrap:anywhere}.small,small{font-size:13px;color:#b9c6d8}.pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.status{font-size:13px;margin-top:8px;overflow-wrap:anywhere}.good{color:#83e1b0}.bad{color:#ffca85}button,input{font:inherit;border-radius:9px;padding:12px;min-height:44px}button{background:#f5a623;color:#101827;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.6}input{width:100%;background:#101827;color:white;border:1px solid #748198;margin:8px 0}a{color:#97ceff}summary{cursor:pointer;font-weight:600}#ticker{overflow-wrap:anywhere}
 </style>
-
 </head>
-
-<body>
-
+<body><main>
 <h1>₿ Kalshi BTC Assistant</h1>
-
-<p class="small">15-minute market monitor · Read-only · $5 test size</p>
-
-<div class="card">
-
-<div class="label">BITCOIN SPOT PRICE (USD)</div>
-
-<div class="value" id="btc">Loading...</div>
-
-<div class="small" id="change">Waiting for price history...</div>
-
-</div>
-
-<div class="card">
-
-<div class="label">KALSHI BTC MARKET</div>
-
-<div class="value" id="market">Searching...</div>
-
-<div class="small" id="ticker">Finding open contract...</div>
-
-</div>
-
-<div class="card">
-
-<div class="label">TIME UNTIL MARKET CLOSE</div>
-
-<div class="value" id="countdown">--:--</div>
-
-</div>
-
-<div class="card">
-
-<div class="label">YES CONTRACT</div>
-
-<div class="value" id="yes">--</div>
-
-<div class="label">NO CONTRACT</div>
-
-<div class="value" id="no">--</div>
-
-</div>
-
-<div class="card">
-
-<div class="label">BTC MOMENTUM</div>
-
-<div class="signal" id="signal">WAITING</div>
-
-<p class="small" id="reason">Collecting price data.</p>
-
-</div>
-
-<div class="card">
-
-<div class="label">TRADE PLAN</div>
-
-<div class="value">$5</div>
-
-<p class="small">Suggested test size only. No orders are placed.</p>
-
-</div>
-
-<p class="small" id="updated">Not yet updated.</p>
-
-<button onclick="refresh()">Refresh now</button>
-
-<p class="small">Educational monitoring tool. Momentum is not a prediction or a guarantee. Verify all prices in Kalshi before trading.</p>
-
+<p class="small">15-minute monitor · Version 2 · Read-only</p>
+<section>
+<h2>BITCOIN SPOT PRICE · COINBASE</h2>
+<div class="value" id="btc">--</div>
+<div id="btcStatus" class="status">Connecting…</div>
+<p id="movement" class="small">Building a 60-second baseline…</p>
+</section>
+<section>
+<h2>KALSHI 15-MINUTE MARKET</h2>
+<div class="value" style="font-size:21px" id="market">--</div>
+<p class="small" id="ticker"></p>
+<p>Target price: <strong id="target">--</strong></p>
+<p>Time until close: <strong id="countdown">--:--</strong></p>
+<div id="marketStatus" class="status">Relay setup required.</div>
+</section>
+<section class="pairs">
+<div><h2>YES ASK</h2><div class="value" id="yes">--</div><p class="small">Bid: <span id="yesBid">--</span></p></div>
+<div><h2>NO ASK</h2><div class="value" id="no">--</div><p class="small">Bid: <span id="noBid">--</span></p></div>
+</section>
+<section>
+<h2>PAPER TEST BUDGET</h2><div class="value">$5.00</div>
+<p class="small">Hypothetical only. No orders, account access or automatic trading.</p>
+</section>
+<button id="refresh">Refresh now</button>
+<p class="small">Auto-refresh every 15 seconds while open. iPhone may pause updates in the background.</p>
+<section>
+<details id="setup"><summary>Live Kalshi connection settings</summary>
+<label for="relay" class="small">Your Cloudflare Worker HTTPS address</label>
+<input id="relay" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://worker-name.account.workers.dev">
+<button id="connect">Save &amp; connect</button>
+<p id="setupStatus" class="status"></p>
+<p class="small"><a target="_blank" rel="noopener" href="https://external-api.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&amp;status=open&amp;limit=20">Open Kalshi API directly</a> · <a target="_blank" rel="noopener" href="https://kalshi.com/">Open Kalshi</a></p>
+</details>
+</section>
+<p class="small">Coinbase is not Kalshi's CF Benchmarks settlement index. Quotes are observations, not guaranteed execution prices. Check official market rules and current quotes before making any decision.</p>
+</main>
 <script>
-
-const KALSHI =
-
-"https://external-api.kalshi.com/trade-api/v2";
-
-const COINBASE =
-
-"https://api.coinbase.com/v2/prices/BTC-USD/spot";
-
-let history = [];
-
-let closeTime = null;
-
-function dollars(value) {
-
-  if (value === null || value === undefined || value === "") return "--";
-
-  return "$" + Number(value).toFixed(2);
-
+"use strict";
+const $=id=>document.getElementById(id);
+const spotURL="https://api.coinbase.com/v2/prices/BTC-USD/spot";
+let relay="", history=[], closeTime=0, btcAt=0, marketAt=0, busy=false;
+try{relay=localStorage.getItem("kalshiRelayV2")||""}catch(e){}
+$("relay").value=relay;
+$("setup").open=!relay;
+const number=v=>v===null||v===undefined||v===""?NaN:Number(v);
+const money=v=>Number.isFinite(number(v))?number(v).toLocaleString("en-US",{style:"currency",currency:"USD"}):"--";
+const quote=v=>Number.isFinite(number(v))&&number(v)>=0&&number(v)<=1?(number(v)*100).toLocaleString("en-US",{maximumFractionDigits:2})+"¢":"--";
+const time=t=>new Date(t).toLocaleTimeString();
+function status(id,message,good){$(id).textContent=message;$(id).className="status "+(good?"good":"bad")}
+async function json(url,ms=10000){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),ms);
+  try{
+    const r=await fetch(url,{cache:"no-store",signal:controller.signal});
+    const j=await r.json();
+    if(!r.ok)throw Error(j.error||"HTTP "+r.status);
+    return j;
+  }finally{clearTimeout(timer)}
 }
-
-function contractPrice(m, side) {
-
-  let ask = m[side + "_ask_dollars"];
-
-  let bid = m[side + "_bid_dollars"];
-
-  if (ask !== null && ask !== undefined) return ask;
-
-  if (bid !== null && bid !== undefined) return bid;
-
-  return null;
-
+function clearMarket(){
+  closeTime=0;marketAt=0;
+  for(const id of ["market","target","yes","no","yesBid","noBid"])$(id).textContent="--";
+  $("ticker").textContent="";$("countdown").textContent="--:--";
 }
-
-async function getBTC() {
-
-  const r = await fetch(COINBASE, {cache:"no-store"});
-
-  if (!r.ok) throw new Error("BTC price unavailable");
-
-  const j = await r.json();
-
-  return Number(j.data.amount);
-
-}
-
-async function getMarket() {
-
-  const url = KALSHI +
-
-    "/markets?series_ticker=KXBTC15M&status=open&limit=20";
-
-  const r = await fetch(url, {cache:"no-store"});
-
-  if (!r.ok) throw new Error("Kalshi market unavailable");
-
-  const j = await r.json();
-
-  const now = Date.now();
-
-  const markets = (j.markets || [])
-
-    .filter(m => m.close_time && Date.parse(m.close_time) > now)
-
-    .sort((a,b) => Date.parse(a.close_time)-Date.parse(b.close_time));
-
-  return markets[0] || null;
-
-}
-
-function updateMomentum(price) {
-
-  const now = Date.now();
-
-  history.push({time:now,price});
-
-  history = history.filter(x => now-x.time <= 120000);
-
-  const old = history.find(x => now-x.time >= 55000);
-
-  if (!old) {
-
-    document.getElementById("signal").textContent = "WAIT";
-
-    document.getElementById("reason").textContent =
-
-      "Collecting at least 60 seconds of BTC prices.";
-
-    document.getElementById("change").textContent =
-
-      "Building baseline...";
-
-    return;
-
+function clearBTC(){btcAt=0;history=[];$("btc").textContent="--";$("movement").textContent="Momentum unavailable"}
+function tick(){
+  const now=Date.now();
+  if(btcAt&&now-btcAt>35000){clearBTC();status("btcStatus","Feed stale — waiting for a fresh update.",false)}
+  if(marketAt&&(now-marketAt>35000||now>=closeTime)){
+    const closed=now>=closeTime;clearMarket();status("marketStatus",closed?"Market closed — checking for next contract.":"Quotes stale — waiting for fresh data.",false);
   }
-
-  const pct = ((price-old.price)/old.price)*100;
-
-  document.getElementById("change").textContent =
-
-    "Approx. 60-second change: " + pct.toFixed(3) + "%";
-
-  let signal = "WAIT";
-
-  let reason = "No strong short-term momentum detected.";
-
-  if (pct >= 0.05) {
-
-    signal = "UP MOMENTUM";
-
-    reason = "BTC has moved higher over the recent sample.";
-
-  } else if (pct <= -0.05) {
-
-    signal = "DOWN MOMENTUM";
-
-    reason = "BTC has moved lower over the recent sample.";
-
+  if(closeTime){
+    const s=Math.max(0,Math.ceil((closeTime-now)/1000));
+    $("countdown").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   }
-
-  document.getElementById("signal").textContent = signal;
-
-  document.getElementById("reason").textContent = reason;
-
 }
-
-async function refresh() {
-
-  document.getElementById("updated").textContent = "Updating...";
-
-  try {
-
-    const price = await getBTC();
-
-    document.getElementById("btc").textContent = dollars(price);
-
-    updateMomentum(price);
-
-  } catch(e) {
-
-    document.getElementById("btc").textContent = "Unavailable";
-
-    document.getElementById("change").textContent = e.message;
-
-  }
-
-  try {
-
-    const m = await getMarket();
-
-    if (!m) throw new Error("No open BTC 15-minute market found.");
-
-    document.getElementById("market").textContent =
-
-      m.title || "BTC 15-minute contract";
-
-    document.getElementById("ticker").textContent = m.ticker || "";
-
-    const yes = contractPrice(m,"yes");
-
-    const no = contractPrice(m,"no");
-
-    document.getElementById("yes").textContent =
-
-      yes === null ? "--" : dollars(yes);
-
-    document.getElementById("no").textContent =
-
-      no === null ? "--" : dollars(no);
-
-    closeTime = Date.parse(m.close_time);
-
-    updateCountdown();
-
-  } catch(e) {
-
-    document.getElementById("market").textContent =
-
-      "Market unavailable";
-
-    document.getElementById("ticker").textContent = e.message;
-
-    document.getElementById("yes").textContent = "--";
-
-    document.getElementById("no").textContent = "--";
-
-  }
-
-  document.getElementById("updated").textContent =
-
-    "Last checked: " + new Date().toLocaleTimeString();
-
+async function bitcoin(){
+  try{
+    const j=await json(spotURL), p=number(j.data?.amount);
+    if(!Number.isFinite(p)||p<=0)throw Error("Invalid spot price");
+    const now=Date.now();
+    if(btcAt&&now-btcAt>35000)history=[];
+    btcAt=now;$("btc").textContent=money(p);
+    status("btcStatus","Received "+time(now),true);
+    history.push({t:now,p});history=history.filter(x=>now-x.t<=75000);
+    const base=history.reduce((best,x)=>x.t<=now-55000&&(!best||x.t>best.t)?x:best,null);
+    $("movement").textContent=base?Math.round((now-base.t)/1000)+"-second change: "+((p-base.p)/base.p*100).toFixed(3)+"%":"Building a 60-second baseline…";
+  }catch(e){clearBTC();status("btcStatus","Coinbase unavailable: "+e.message,false)}
 }
-
-function updateCountdown() {
-
-  if (!closeTime) return;
-
-  let seconds = Math.max(0,Math.floor((closeTime-Date.now())/1000));
-
-  let mins = Math.floor(seconds/60);
-
-  let secs = seconds%60;
-
-  document.getElementById("countdown").textContent =
-
-    String(mins).padStart(2,"0") + ":" +
-
-    String(secs).padStart(2,"0");
-
+async function market(){
+  if(!relay){clearMarket();status("marketStatus","Set your data relay address below to load live quotes.",false);return}
+  try{
+    const j=await json(relay),m=j.market,received=Date.parse(j.fetchedAt),now=Date.now(),end=Date.parse(m?.close_time);
+    if(!Number.isFinite(received)||Math.abs(now-received)>35000)throw Error("Relay response is stale or clock differs");
+    if(!m){clearMarket();status("marketStatus","No active BTC 15-minute market found.",false);return}
+    if(!/^KXBTC15M-/.test(m.ticker)||!Number.isFinite(end)||end<=now||!(Date.parse(m.open_time)<=now))throw Error("No current contract");
+    closeTime=end;marketAt=received;
+    $("market").textContent=m.title||"BTC 15-minute market";
+    $("ticker").textContent=m.ticker;
+    $("target").textContent=money(m.floor_strike);
+    for(const side of ["yes","no"]){$(side).textContent=quote(m[side+"_ask_dollars"]);$(side+"Bid").textContent=quote(m[side+"_bid_dollars"])}
+    status("marketStatus","Received from Kalshi "+time(received),true);tick();
+  }catch(e){clearMarket();status("marketStatus","Kalshi unavailable: "+e.message,false)}
 }
-
-refresh();
-
-setInterval(refresh,15000);
-
-setInterval(updateCountdown,1000);
-
-</script>
-
-</body>
-
-</html>
+async function refresh(){
+  if(busy||document.hidden)return;
+  busy=true;$("refresh").disabled=true;
+  try{await Promise.all([bitcoin(),market()])}finally{busy=false;$("refresh").disabled=false;tick()}
+}
+$("refresh").addEventListener("click",refresh);
+$("connect").addEventListener("click",async()=>{
+  if(busy){$("setupStatus").textContent="Refresh in progress; try again in a few seconds.";return}
+  try{
+    let u=new URL($("relay").value.trim());
+    if(u.protocol!=="https:"||!u.hostname.endsWith(".workers.dev")||u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error("Use the Worker root HTTPS address ending in .workers.dev.");
+    relay=u.origin+"/";$("relay").value=relay;try{localStorage.setItem("kalshiRelayV2",relay)}catch(e){}
+    clearMarket();$("setupStatus").textContent="Address saved. Testing connection…";
+    await refresh();$("setupStatus").textContent=$("marketStatus").textContent;
+  }catch(e){$("setupStatus").textContent=e.message}
+});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();refresh()}});
+setInterval(refresh,15000);setInterval(tick,1000);refresh();
+</script></body></html>
